@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TicTacToe Wood Edition</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Tone.js for sound effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        /* Menggunakan font Merriweather (Klasik dan Elegan) */
+        @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&display=swap');
+        
+        /* Palet Warna Wood Style (Warm Tones) */
+        :root {
+            --color-bg: #F4EAE0;    /* Light Cream/Beige (Wall) */
+            --color-container: #D5C4A1; /* Light Wood Texture (Board) */
+            --color-grid-line: #8B4513; /* Saddle Brown (Dark Wood Lines) */
+            --color-x: #C44536;     /* Warm Red/Burnt Orange (Paint/Carving) */
+            --color-o: #6B8E23;     /* Olive Green/Moss (Paint/Carving) */
+            --color-button: #A0522D;  /* Sienna/Medium Brown (Button Wood) */
+            --color-text-dark: #3A231C; /* Darkest Brown (Text) */
+            --color-text-light: #6C5446; /* Medium Brown (Subtle Text) */
+            --color-highlight: #FFD700; /* Gold (Warm Glow) */
+        }
+
+        body {
+            font-family: 'Merriweather', serif;
+            background-color: var(--color-bg);
+            color: var(--color-text-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 450px;
+            background-color: var(--color-container);
+            border-radius: 1rem;
+            /* Efek kayu 3D lembut */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2), inset 0 0 15px rgba(255, 255, 255, 0.4);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border: 4px solid var(--color-grid-line);
+        }
+
+        .wood-button {
+            background-color: var(--color-button);
+            color: white;
+            padding: 0.75rem 2rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            /* Kesan balok kayu */
+            box-shadow: 0 6px var(--color-grid-line);
+            transition: all 0.15s ease-out;
+            border: none;
+            cursor: pointer;
+        }
+
+        .wood-button:hover {
+            background-color: #A52A2A; /* Sedikit lebih gelap seperti kayu basah */
+        }
+
+        .wood-button:active {
+            box-shadow: 0 2px var(--color-grid-line);
+            transform: translateY(4px);
+        }
+        
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            max-width: 360px; 
+            aspect-ratio: 1 / 1;
+            position: relative;
+            margin-top: 1.5rem;
+            margin-bottom: 1.5rem;
+            background-color: var(--color-container); /* Pastikan container di bawah grid */
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 3.5rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: 3px solid var(--color-grid-line); /* Garis Grid Kayu Gelap */
+            background-color: #EFE4D3; /* Warna potongan kayu */
+            box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+        
+        /* Hapus border yang tidak perlu untuk tampilan grid yang lebih bersih */
+        .cell:nth-child(3n) { border-right: none; }
+        .cell:nth-child(3n + 1) { border-left: none; }
+        .cell:nth-child(1), .cell:nth-child(2), .cell:nth-child(3) { border-top: none; }
+        .cell:nth-last-child(1), .cell:nth-last-child(2), .cell:nth-last-child(3) { border-bottom: none; }
+        
+        /* Style untuk Simbol X dan O (Ukiran/Cat Hangat) */
+        .symbol {
+            font-family: 'Merriweather', serif;
+            font-weight: 900;
+            /* Kesan ukiran / cat tebal */
+            text-shadow: 1px 1px 1px var(--color-text-dark); 
+            transition: transform 0.4s ease-out, opacity 0.4s ease-out; 
+            transform: scale(0.8) translateY(-5px); /* Dimulai sedikit di bawah dan kecil */
+            opacity: 0;
+            position: absolute;
+        }
+
+        .symbol.X {
+            color: var(--color-x);
+        }
+
+        .symbol.O {
+            color: var(--color-o);
+        }
+        
+        .symbol.placed {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+        
+        /* Garis Kemenangan (Overlay) */
+        .winning-line {
+            position: absolute;
+            background-color: var(--color-highlight); 
+            border-radius: 5px;
+            box-shadow: 0 0 25px 8px var(--color-highlight); /* Efek cahaya hangat */
+            z-index: 10;
+            transition: all 0.5s ease-in-out;
+            opacity: 0;
+        }
+        .winning-line.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1 class="text-4xl font-extrabold text-center mb-0" style="color: var(--color-text-dark);">TicTacToe Wood Edition</h1>
+    <p class="text-md font-semibold mb-6" style="color: var(--color-text-light);">Wildan Maulana Aufa Rasyid / XI-C / 34</p>
+
+    <!-- Menu Seleksi Mode -->
+    <div id="mode-selection" class="flex flex-col space-y-4 w-full px-8">
+        <button class="wood-button w-full text-xl" onclick="setGameMode('PvP')">Play vs Friend</button>
+        <button class="wood-button w-full text-xl" onclick="setGameMode('PvC')">Play vs Computer</button>
+        <button class="wood-button w-full text-xl bg-gray-600 hover:bg-gray-700" style="box-shadow: 0 6px #3A231C;" onclick="showTutorial()">How to Play</button>
+    </div>
+
+    <!-- Area Skor dan Status -->
+    <div id="game-status" class="w-full text-center p-3 rounded-xl mb-4 hidden" style="background-color: #EFE4D3; border: 1px solid var(--color-text-light);">
+        <p id="current-player" class="text-2xl font-bold" style="color: var(--color-text-dark);">Giliran: X</p>
+        <div class="flex justify-center space-x-6 text-lg mt-2">
+            <span class="font-semibold" style="color: var(--color-x);">X Score: <span id="x-score">0</span></span>
+            <span class="font-semibold" style="color: var(--color-o);">O Score: <span id="o-score">0</span></span>
+        </div>
+    </div>
+    
+    <!-- Area Game Grid -->
+    <div id="game-area" class="w-full hidden flex-col items-center">
+        <div id="grid" class="grid-container">
+            <!-- Sel akan di-generate oleh JavaScript -->
+        </div>
+        <button id="restart-btn" class="wood-button text-lg mt-4 hidden" onclick="restartGame()">Restart Game</button>
+    </div>
+
+    <!-- Modal Pesan Menang/Kalah -->
+    <div id="game-message" class="fixed inset-0 bg-black bg-opacity-40 z-20 flex justify-center items-center hidden" onclick="hideMessage()">
+        <div class="p-8 rounded-2xl shadow-2xl text-center transition-all duration-300 transform scale-90" style="background-color: var(--color-container); color: var(--color-text-dark); border: 5px solid var(--color-grid-line);" onclick="event.stopPropagation()">
+            <h2 id="message-text" class="text-5xl font-black mb-4" style="color: var(--color-x);"></h2>
+            <p class="text-lg font-semibold mb-6">Tap di mana saja untuk babak berikutnya.</p>
+        </div>
+    </div>
+    
+    <!-- Modal Cara Bermain / How to Play -->
+    <div id="tutorial-modal" class="fixed inset-0 bg-black bg-opacity-40 z-30 flex justify-center items-center hidden" onclick="hideTutorial()">
+        <div class="p-6 rounded-2xl shadow-2xl max-w-sm mx-4 transition-all duration-300 transform" style="background-color: #EFE4D3; color: var(--color-text-dark); border: 4px solid var(--color-grid-line);" onclick="event.stopPropagation()">
+            <h2 class="text-3xl font-extrabold mb-4 text-center border-b-2 pb-2" style="border-color: var(--color-text-light);">How to Play</h2>
+            <div class="text-left space-y-3 text-sm sm:text-base">
+                
+                <div class="flex items-start">
+                    <span class="mr-3 text-2xl" style="color: var(--color-text-dark); flex-shrink: 0;">🪵</span>
+                    <p>Pilih mode permainan (melawan teman atau komputer).</p>
+                </div>
+                <div class="flex items-start">
+                    <span class="mr-3 text-2xl" style="color: var(--color-x); flex-shrink: 0;">❌</span>
+                    <p>Player X selalu mulai terlebih dahulu.</p>
+                </div>
+                <div class="flex items-start">
+                    <span class="mr-3 text-2xl" style="color: var(--color-o); flex-shrink: 0;">⭕</span>
+                    <p>Tekan kotak kosong untuk menaruh simbol.</p>
+                </div>
+                
+                <p class="text-center font-bold mt-4 mb-2" style="color: var(--color-grid-line);">Susun tiga simbol yang sama secara:</p>
+                <div class="flex items-start pl-4 space-x-4">
+                    <ul class="list-disc font-semibold space-y-1" style="color: var(--color-text-dark);">
+                        <li>Horizontal</li>
+                        <li>Vertikal</li>
+                        <li>Diagonal</li>
+                    </ul>
+                </div>
+                
+                <div class="flex items-start">
+                    <span class="mr-3 text-2xl" style="color: var(--color-highlight); flex-shrink: 0;">🏆</span>
+                    <p>Jika berhasil membuat tiga simbol berurutan, kamu menang.</p>
+                </div>
+                <div class="flex items-start">
+                    <span class="mr-3 text-2xl" style="color: var(--color-text-dark); flex-shrink: 0;">🤝</span>
+                    <p>Jika semua kotak terisi dan tidak ada pemenang, hasilnya seri (draw).</p>
+                </div>
+                <div class="flex items-start">
+                    <span class="mr-3 text-2xl" style="color: var(--color-text-dark); flex-shrink: 0;">🔄</span>
+                    <p>Tekan tombol Restart untuk memulai ulang permainan.</p>
+                </div>
+            </div>
+            <button class="wood-button text-lg mt-6 w-full" onclick="hideTutorial()">Close</button>
+        </div>
+    </div>
+
+
+</div>
+
+<script>
+    // --- Variabel Global dan Inisialisasi ---
+    const gridElement = document.getElementById('grid');
+    const playerStatusElement = document.getElementById('current-player');
+    const xScoreElement = document.getElementById('x-score');
+    const oScoreElement = document.getElementById('o-score');
+    const restartButton = document.getElementById('restart-btn');
+    const modeSelection = document.getElementById('mode-selection');
+    const gameStatus = document.getElementById('game-status');
+    const gameArea = document.getElementById('game-area');
+    const gameMessage = document.getElementById('game-message');
+    const messageText = document.getElementById('message-text');
+    const tutorialModal = document.getElementById('tutorial-modal');
+
+    let board = ['', '', '', '', '', '', '', '', ''];
+    let currentPlayer = 'X';
+    let gameMode = null; // 'PvP' atau 'PvC'
+    let isGameOver = false;
+    let scores = { X: 0, O: 0 };
+    let isAITurn = false;
+
+    // Inisialisasi Tone.js (Efek Suara)
+    let synth;
+    Tone.start();
+
+    function setupAudio() {
+        // Simple synth for wood knock sound (percussive, low note)
+        synth = new Tone.MembraneSynth({
+            pitchDecay: 0.05,
+            octaves: 1,
+            envelope: {
+                attack: 0.001,
+                decay: 0.4,
+                sustain: 0.0,
+                release: 0.05,
+                attackCurve: 'exponential'
+            }
+        }).toDestination();
+    }
+
+    function playMoveSound() {
+        if (synth) {
+            // Low, percussive tone for wood knock
+            const note = currentPlayer === 'X' ? "C2" : "G2";
+            synth.triggerAttackRelease(note, "8n");
+        }
+    }
+    
+    // --- FUNGSI TAMPILAN (UI/UX) ---
+
+    function setGameMode(mode) {
+        gameMode = mode;
+        modeSelection.classList.add('hidden');
+        gameStatus.classList.remove('hidden');
+        gameArea.classList.remove('hidden');
+        restartButton.classList.remove('hidden');
+        
+        // Atur status pemain
+        playerStatusElement.textContent = `Giliran: ${currentPlayer}`;
+        
+        // Mulai game baru (reset jika ada sisa game sebelumnya)
+        resetBoard(false);
+        generateGrid();
+    }
+    
+    function showTutorial() {
+        const modalContent = tutorialModal.querySelector('div');
+        // Animasi pop-in
+        modalContent.style.transform = 'scale(0.8)';
+        modalContent.style.opacity = '0';
+        tutorialModal.classList.remove('hidden');
+        
+        setTimeout(() => {
+            modalContent.style.transform = 'scale(1)';
+            modalContent.style.opacity = '1';
+        }, 50);
+    }
+    
+    function hideTutorial() {
+        tutorialModal.classList.add('hidden');
+    }
+
+    function generateGrid() {
+        gridElement.innerHTML = ''; // Kosongkan grid
+        for (let i = 0; i < 9; i++) {
+            const cell = document.createElement('div');
+            cell.classList.add('cell');
+            cell.dataset.index = i;
+            cell.addEventListener('click', handleCellClick);
+            gridElement.appendChild(cell);
+        }
+    }
+
+    function updateScoreDisplay() {
+        xScoreElement.textContent = scores.X;
+        oScoreElement.textContent = scores.O;
+    }
+    
+    function showMessage(msg, color) {
+        messageText.textContent = msg;
+        messageText.style.color = color;
+        
+        // Animasi pop-in
+        const modalContent = gameMessage.querySelector('div');
+        modalContent.style.transform = 'scale(0.5)';
+        modalContent.style.opacity = '0';
+        
+        gameMessage.classList.remove('hidden');
+        
+        setTimeout(() => {
+            modalContent.style.transform = 'scale(1)';
+            modalContent.style.opacity = '1';
+        }, 50);
+    }
+
+    function hideMessage() {
+        gameMessage.classList.add('hidden');
+        // Setelah modal ditutup, cek apakah giliran AI
+        if (!isGameOver && gameMode === 'PvC' && currentPlayer === 'O') {
+             isAITurn = true;
+             setTimeout(AImove, 500); // Tunda sebentar untuk efek dramatis
+        }
+    }
+
+    function highlightWin(line, winner) {
+        // Atur warna garis kemenangan
+        const lineColor = 'var(--color-highlight)';
+        
+        const winningLine = document.createElement('div');
+        winningLine.classList.add('winning-line');
+        winningLine.style.backgroundColor = lineColor;
+        winningLine.style.boxShadow = `0 0 25px 8px ${lineColor}`;
+        
+        const cellSize = gridElement.clientWidth / 3;
+        
+        // Tentukan properti garis berdasarkan baris kemenangan
+        if (line[0] % 3 === 0 && line[1] === line[0] + 1 && line[2] === line[0] + 2) { // Horizontal
+            winningLine.style.width = '100%';
+            winningLine.style.height = '10px';
+            winningLine.style.top = `${Math.floor(line[0] / 3) * cellSize + cellSize / 2 - 5}px`;
+            winningLine.style.left = '0';
+        } else if (line[0] < 3 && line[1] === line[0] + 3 && line[2] === line[0] + 6) { // Vertical
+            winningLine.style.width = '10px';
+            winningLine.style.height = '100%';
+            winningLine.style.left = `${(line[0] % 3) * cellSize + cellSize / 2 - 5}px`;
+            winningLine.style.top = '0';
+        } else if (line[0] === 0 && line[1] === 4 && line[2] === 8) { // Diagonal \
+            winningLine.style.width = `${Math.sqrt(2 * Math.pow(gridElement.clientWidth, 2))}px`;
+            winningLine.style.height = '10px';
+            winningLine.style.top = `${gridElement.clientWidth / 2 - 5}px`;
+            winningLine.style.left = '0';
+            winningLine.style.transform = 'rotate(45deg)';
+            winningLine.style.transformOrigin = '0 0';
+        } else if (line[0] === 2 && line[1] === 4 && line[2] === 6) { // Diagonal /
+            winningLine.style.width = `${Math.sqrt(2 * Math.pow(gridElement.clientWidth, 2))}px`;
+            winningLine.style.height = '10px';
+            winningLine.style.top = `${gridElement.clientWidth / 2 - 5}px`;
+            winningLine.style.right = '0';
+            winningLine.style.transform = 'rotate(-45deg)';
+            winningLine.style.transformOrigin = '100% 0';
+        }
+        
+        gridElement.appendChild(winningLine);
+
+        // Aktifkan animasi cahaya
+        setTimeout(() => {
+            winningLine.classList.add('active');
+        }, 10);
+    }
+
+    // --- LOGIKA GAME INTI ---
+
+    function checkWin() {
+        const winningLines = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // Baris
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // Kolom
+            [0, 4, 8], [2, 4, 6]             // Diagonal
+        ];
+
+        for (const line of winningLines) {
+            const [a, b, c] = line;
+            if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+                isGameOver = true;
+                scores[board[a]]++;
+                updateScoreDisplay();
+                highlightWin(line, board[a]);
+                
+                const winColor = board[a] === 'X' ? 'var(--color-x)' : 'var(--color-o)';
+                showMessage(`Player ${board[a]} Wins!`, winColor);
+                return true;
+            }
+        }
+
+        if (!board.includes('')) {
+            isGameOver = true;
+            showMessage('Draw!', 'var(--color-text-dark)');
+            return true;
+        }
+
+        return false;
+    }
+
+    function switchPlayer() {
+        currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+        playerStatusElement.textContent = `Giliran: ${currentPlayer}`;
+    }
+
+    function placeSymbol(index) {
+        if (board[index] || isGameOver) return false;
+
+        board[index] = currentPlayer;
+        
+        const cell = document.querySelector(`.cell[data-index="${index}"]`);
+        const symbol = document.createElement('span');
+        symbol.classList.add('symbol', currentPlayer);
+        symbol.textContent = currentPlayer;
+        cell.appendChild(symbol);
+        
+        // Animasi ukiran / cat muncul
+        setTimeout(() => {
+            symbol.classList.add('placed');
+        }, 10);
+        
+        playMoveSound();
+        return true;
+    }
+
+    function handleCellClick(event) {
+        if (isAITurn || isGameOver) return;
+        
+        const index = parseInt(event.currentTarget.dataset.index);
+
+        if (placeSymbol(index)) {
+            if (!checkWin()) {
+                switchPlayer();
+                if (gameMode === 'PvC' && currentPlayer === 'O') {
+                    // Beri waktu visual sebelum giliran AI
+                    isAITurn = true;
+                    setTimeout(AImove, 800); 
+                }
+            }
+        }
+    }
+
+    function resetBoard(hardReset = false) {
+        board = ['', '', '', '', '', '', '', '', ''];
+        currentPlayer = 'X';
+        isGameOver = false;
+        isAITurn = false;
+        playerStatusElement.textContent = `Giliran: ${currentPlayer}`;
+        
+        if (hardReset) {
+            scores = { X: 0, O: 0 };
+            updateScoreDisplay();
+            gameMode = null;
+            modeSelection.classList.remove('hidden');
+            gameStatus.classList.add('hidden');
+            gameArea.classList.add('hidden');
+        } else {
+            // Hapus simbol dan garis kemenangan
+            generateGrid(); 
+            // Hapus garis kemenangan
+            const line = gridElement.querySelector('.winning-line');
+            if(line) line.remove();
+            hideMessage(); // Pastikan modal tersembunyi
+        }
+    }
+
+    function restartGame() {
+        // Jika game over, mulai babak baru tanpa mereset skor
+        if (isGameOver) {
+            resetBoard(false);
+        } else if (gameMode) {
+             // Jika game sedang berjalan, konfirmasi reset total
+             if (confirm("Apakah Anda yakin ingin me-restart game dan kembali ke Menu Utama? (Skor akan direset)")) {
+                resetBoard(true);
+             }
+        }
+    }
+
+    // --- LOGIKA AI (Minimax) ---
+    
+    const winningCombinations = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8],
+        [0, 3, 6], [1, 4, 7], [2, 5, 8],
+        [0, 4, 8], [2, 4, 6]
+    ];
+    
+    function checkTerminal(currentBoard) {
+        for (const [a, b, c] of winningCombinations) {
+            if (currentBoard[a] && currentBoard[a] === currentBoard[b] && currentBoard[a] === currentBoard[c]) {
+                return currentBoard[a] === 'O' ? 10 : -10; 
+            }
+        }
+        if (!currentBoard.includes('')) {
+            return 0;
+        }
+        return null; 
+    }
+
+    function minimax(currentBoard, depth, isMaximizing) {
+        const result = checkTerminal(currentBoard);
+        if (result !== null) {
+            // Beri penalti kedalaman agar AI memilih kemenangan lebih cepat
+            return result + (isMaximizing ? -depth : depth);
+        }
+
+        const availableSpots = currentBoard
+            .map((val, idx) => val === '' ? idx : null)
+            .filter(val => val !== null);
+
+        if (isMaximizing) {
+            let bestScore = -Infinity;
+            for (const index of availableSpots) {
+                currentBoard[index] = 'O'; 
+                let score = minimax(currentBoard, depth + 1, false);
+                currentBoard[index] = ''; 
+                bestScore = Math.max(bestScore, score);
+            }
+            return bestScore;
+        } else {
+            let bestScore = Infinity;
+            for (const index of availableSpots) {
+                currentBoard[index] = 'X'; 
+                let score = minimax(currentBoard, depth + 1, true);
+                currentBoard[index] = ''; 
+                bestScore = Math.min(bestScore, score);
+            }
+            return bestScore;
+        }
+    }
+
+    function findBestMove(currentBoard) {
+        let bestScore = -Infinity;
+        let bestMove = -1;
+
+        const availableSpots = currentBoard
+            .map((val, idx) => val === '' ? idx : null)
+            .filter(val => val !== null);
+            
+        // Strategi Balancing: Tambahkan sedikit elemen acak pada langkah awal
+        if (availableSpots.length >= 8) {
+            // 20% peluang AI melakukan langkah non-optimal di awal
+            if (Math.random() < 0.2) { 
+                return availableSpots[Math.floor(Math.random() * availableSpots.length)];
+            }
+        }
+
+
+        // Gunakan Minimax untuk menemukan langkah terbaik
+        for (const index of availableSpots) {
+            currentBoard[index] = 'O';
+            let score = minimax(currentBoard, 0, false); 
+            currentBoard[index] = '';
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestMove = index;
+            }
+        }
+        return bestMove;
+    }
+
+    function AImove() {
+        if (!isGameOver && currentPlayer === 'O') {
+            const move = findBestMove(board);
+            
+            if (move !== -1) {
+                placeSymbol(move);
+                
+                if (!checkWin()) {
+                    switchPlayer();
+                }
+            }
+            isAITurn = false;
+        }
+    }
+    
+    // --- SETUP AWAL ---
+    window.onload = () => {
+        setupAudio();
+    };
+
+    // Tambahkan event listener untuk tombol restart pada awalnya
+    restartButton.addEventListener('click', restartGame);
+
+</script>
+</body>
+</html>
